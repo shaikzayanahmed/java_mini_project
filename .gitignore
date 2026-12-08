@@ -1,0 +1,10 @@
+# Compiled Java bytecode
+backend/out/
+*.class
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/

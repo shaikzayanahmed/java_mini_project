@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltGrid EV — 3D Charging Network</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>VoltGrid EV Network</h1>
+        <p class="subtitle">Core Java Backend &bull; 3D Interactive Station &bull; Multithreaded Load Balancer</p>
+      </div>
+      <div class="header-right">
+        <div class="status-pill">
+          <span>Load: <strong id="currentLoad">0.0</strong> / <span id="maxLoad">350.0</span> kW</span>
+          <span>&bull;</span>
+          <span>Revenue: <strong>$<span id="totalRevenue">0.00</span></strong></span>
+        </div>
+        <button id="peakDemoBtn" class="btn btn-peak">Peak-Load Threading Demo (10 Threads)</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="3d">3D Station</button>
+      <button class="tab-btn" data-tab="stations">2D Bays</button>
+      <button class="tab-btn" data-tab="plugin">Plug In Vehicle</button>
+      <button class="tab-btn" data-tab="simulation">Simulation &amp; Logs</button>
+      <button class="tab-btn" data-tab="receipts">Receipts</button>
+    </nav>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- TAB 1: 3D STATION -->
+    <section id="tab-3d" class="tab-panel active">
+      <div class="load-bar-card">
+        <div class="load-bar-top">
+          <span>Shared Grid Load (350 kW Cap)</span>
+          <span id="availableLoadText">350.0 kW available</span>
+        </div>
+        <div class="progress-track">
+          <div id="gridProgress" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="scene-wrapper">
+        <div id="scene3dContainer" class="scene-canvas"></div>
+        <div class="scene-legend">
+          <span>Drag to orbit &bull; Scroll to zoom &bull; Click any bay or vehicle to interact</span>
+          <span class="legend-dots">
+            <i class="dot dot-green"></i> Free
+            <i class="dot dot-amber"></i> Charging
+            <i class="dot dot-red"></i> MAX_PRIORITY (&le;20% SoC)
+          </span>
+        </div>
+      </div>
+
+      <div id="bayInspector" class="inspector-bar">
+        <span class="subtitle">Click any 3D charging bay or parked EV above to plug in or unplug &amp; bill.</span>
+      </div>
+    </section>
+
+    <!-- TAB 2: 2D STATIONS & BAYS -->
+    <section id="tab-stations" class="tab-panel">
+      <div id="stationsContainer" class="stations-list"></div>
+    </section>
+
+    <!-- TAB 3: PLUG IN VEHICLE -->
+    <section id="tab-plugin" class="tab-panel">
+      <div class="card narrow-card">
+        <h2>Plug In a Vehicle</h2>
+        <form id="chargeForm">
+          <label>
+            Vehicle Type
+            <select id="vehicleType" name="type">
+              <option value="SEDAN">Sedan EV (CCS2 &bull; Max 100 kW)</option>
+              <option value="SUV">SUV EV (CCS2 &bull; Max 180 kW)</option>
+              <option value="TWOWHEELER">Electric Two-Wheeler (TYPE2 &bull; Max 7.4 kW)</option>
+            </select>
+          </label>
+
+          <label>
+            Vehicle ID
+            <input type="text" id="vehicleId" name="vehicleId" placeholder="e.g. KA-09-EV-101" required />
+          </label>
+
+          <label>
+            Owner Name
+            <input type="text" id="ownerName" name="owner" placeholder="e.g. Zayan" required />
+          </label>
+
+          <label>
+            Battery SoC (%) <small>(&le;20% gets MAX_PRIORITY)</small>
+            <input type="number" id="batteryPercent" name="battery" min="0" max="99" value="18" required />
+          </label>
+
+          <label>
+            Preferred Station
+            <select id="stationSelect" name="station">
+              <option value="-1">Auto-Assign Best Bay</option>
+              <option value="0">Station A - Downtown Hub</option>
+              <option value="1">Station B - Highway Express</option>
+              <option value="2">Station C - Tech Park</option>
+            </select>
+          </label>
+
+          <label>
+            Specific Bay ID <small>(Optional)</small>
+            <input type="text" id="bayIdInput" name="bayId" placeholder="e.g. S1-B4 (or leave blank)" />
+          </label>
+
+          <button type="submit" class="btn btn-primary">Start Charging</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 4: SIMULATION & LOGS -->
+    <section id="tab-simulation" class="tab-panel">
+      <div class="card">
+        <div class="sim-toolbar">
+          <div>
+            <h2>Multithreaded Dispatch &amp; Peak-Load Demo</h2>
+            <p class="subtitle" id="simStatus">Simulation idle</p>
+          </div>
+          <div class="sim-actions">
+            <button id="offPeakBtn" class="btn btn-secondary">Off-Peak: OFF</button>
+            <button id="simulateBtn" class="btn btn-primary">Rush-Hour (6 Threads)</button>
+            <button id="simulatePeakBtn2" class="btn btn-peak">Peak-Load (10 Threads)</button>
+          </div>
+        </div>
+
+        <h3 class="section-sub">Backend &amp; Exception Log</h3>
+        <div id="logsContainer" class="logs-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: RECEIPTS -->
+    <section id="tab-receipts" class="tab-panel">
+      <div class="card">
+        <h2>Completed Charging Receipts</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Session</th>
+                <th>Bay</th>
+                <th>Vehicle</th>
+                <th>Energy</th>
+                <th>Total Paid</th>
+                <th>Loyalty</th>
+              </tr>
+            </thead>
+            <tbody id="receiptsBody">
+              <tr><td colspan="6" class="empty-cell">No completed sessions yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
