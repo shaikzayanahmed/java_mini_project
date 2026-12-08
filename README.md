@@ -28,7 +28,6 @@ java_mini_project/
 │   └── scene3d.js
 └── docs/
     ├── EV_Charging_Network_Syllabus_Report.pdf
-    ├── OOP_with_JAVA_2026_syllabus.pdf
     └── screenshot.jpg
 ```
 
@@ -102,3 +101,4 @@ Provides an interactive terminal menu to inspect the 2D station-bay grid, plug i
 | **5. Multithreading** | `Thread` subclass, `Thread.MAX_PRIORITY`, `isAlive()`, `join()`, `synchronized` grid load balancer & bays | `ChargingWorker.java`, `SimulationManager.java`, `GridLoadBalancer.java` |
 
 For a detailed code-level walkthrough, see [`docs/EV_Charging_Network_Syllabus_Report.pdf`](docs/EV_Charging_Network_Syllabus_Report.pdf).
+
